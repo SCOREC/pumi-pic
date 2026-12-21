@@ -32,3 +32,22 @@ make_test(particle_adapt_snap particle_adapt_snap.cpp)
 include(testing.cmake)
 
 bob_end_subdir()
+
+# Fixed geometric regressions use the public API and ordinary C++ fixture data.
+make_test(tracing_geometry test_tracing_geometry.cpp)
+option(PUMIPIC_RUN_KNOWN_SEARCH_FAILURES "Run strict regressions for known search defects" OFF)
+set(tracing_backends csr scs)
+if(ENABLE_CABANA)
+  list(APPEND tracing_backends dps)
+endif()
+foreach(backend IN LISTS tracing_backends)
+  add_test(NAME tracing_geometry_${backend}
+    COMMAND tracing_geometry ${TEST_DATA_DIR} ${backend} passing)
+  add_test(NAME tracing_known_failures_${backend}
+    COMMAND tracing_geometry ${TEST_DATA_DIR} ${backend} known)
+  set_tests_properties(tracing_geometry_${backend} tracing_known_failures_${backend}
+    PROPERTIES LABELS "search;geometry;regression" TIMEOUT 600)
+  if(NOT PUMIPIC_RUN_KNOWN_SEARCH_FAILURES)
+    set_tests_properties(tracing_known_failures_${backend} PROPERTIES DISABLED TRUE)
+  endif()
+endforeach()
